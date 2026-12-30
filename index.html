@@ -124,7 +124,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 const ST=[["Monte Compatri","Pantano",1],["Graniti","",1],["Finocchio","",1],["Bolognetta","",1],["Borghesiana","",1],["Due Leoni","Fontana Candida",1],["Grotte Celoni","",1],["Torre Gaia","",1],["Torre Angela","",1],["Torrenova","",1],["Giardinetti","",1],["Torre Maura","",0],["Torre Spaccata","",0],["Alessandrino","",0],["Parco di Centocelle","",0],["Mirti","",0],["Gardenie","",0],["Teano","",0],["Malatesta","",0],["Pigneto","",0],["Lodi","",0],["San Giovanni","",0],["Porta Metronia","",0],["Colosseo","Fori Imperiali",0]];
 // Distanza in metri tra ogni fermata e la successiva, da est a ovest (stima da NAVITIME Transit)
 const DIST=[870,927,628,1208,830,1118,932,904,789,600,1200,960,802,964,591,609,1002,995,1115,908,759,660,1287],SCALA=7;
-let fantasia=false;
+let fantasia=true,curY=null;
 const nome=i=>ST[i][0]+(ST[i][1]?" - "+ST[i][1]:"");
 const voce=i=>ST[i][0]+(ST[i][1]?", "+ST[i][1]:"");
 
@@ -150,12 +150,13 @@ function costruisci(da,d){
   if(d>0){for(let i=da;i<ST.length;i++)route.push(i)}else{for(let i=da;i>=0;i--)route.push(i)}
   PX=[0];for(let i=1;i<route.length;i++)PX.push(PX[i-1]+DIST[Math.min(route[i-1],route[i])]*SCALA);
   SW=[];YD=[];for(let i=0;i<route.length-1;i++){const C=PX[i]+OFF,G=PX[i+1]-PX[i];
-    if(fantasia){const A=C+700+Math.random()*300,ys=A+LSW+250+Math.random()*150,r=Math.random();
-      SW.push(A);YD.push({s:ys,e:ys+Math.min(G-900-(ys-C),1400+Math.random()*1400),L:r<.67,R:r>.33})}
+    if(fantasia){const A=C+700+Math.random()*300,L=[];let c=A+LSW+250;
+      for(;;){const ys=c+Math.random()*200,len=700+Math.random()*700;if(ys+len>C+G-900)break;const r=Math.random();L.push({s:ys,e:ys+len,L:r<.67,R:r>.33});c=ys+len+350+Math.random()*300}
+      SW.push(A);YD.push(L)}
     else if(Math.min(route[i],route[i+1])===0){ // il deposito vero, tra Pantano e Graniti
-      SW.push(null);YD.push({s:C+900,e:C+900+Math.min(G-1800,3000),L:false,R:true,dep:true})}
-    else{SW.push(null);YD.push(null)}}
-  bin=1;lat=TW;scelta=0;inSc=null;rie=null;jAtt=null;camPrev=OFF;
+      SW.push(null);YD.push([{s:C+900,e:C+900+Math.min(G-1800,3000),L:false,R:true,dep:true}])}
+    else{SW.push(null);YD.push([])}}
+  bin=1;lat=TW;scelta=0;inSc=null;rie=null;jAtt=null;curY=null;camPrev=OFF;
   pos=0;x=0;v=0;gente={};giro++;
 }
 function rnd(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -181,9 +182,9 @@ function sblocca(){
     w(0,"RIFF");d.setUint32(4,36+n,true);w(8,"WAVEfmt ");d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,8000,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,"data");d.setUint32(40,n,true);b.fill(128,44);
     const a=new Audio(URL.createObjectURL(new Blob([b],{type:"audio/wav"})));a.loop=true;a.setAttribute("playsinline","");a.play().catch(()=>{})}catch(e){}
 }
-function sbuffo(quando){ // aria delle porte
+function sbuffo(quando,vol){ // aria delle porte
   if(!ac||!rumoreBuf)return;try{const z=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime+(quando||0);z.buffer=rumoreBuf;f.type="highpass";f.frequency.value=2800;
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.7);z.connect(f);f.connect(g);g.connect(master);z.start(t);z.stop(t+.8)}catch(e){}
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.22,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.7);z.connect(f);f.connect(g);g.connect(master);z.start(t);z.stop(t+.8)}catch(e){}
 }
 function audio(){
   if(ac)return;sblocca();
@@ -247,7 +248,7 @@ function aggiornaHud(){
   $("mute").textContent=muto?"🔇":"🔊";
 }
 function salva(){try{localStorage.setItem("metroC",JSON.stringify(dati()))}catch(e){}}
-const dati=()=>({st:route.length?route[pos]:0,dir,stelle,muto,fantasia});
+const dati=()=>({st:route.length?route[pos]:0,dir,stelle,muto,fant2:fantasia});
 
 function premi(btn,k){
   btn.addEventListener("pointerdown",e=>{e.preventDefault();inp[k]=true;btn.classList.add("on");try{btn.setPointerCapture(e.pointerId)}catch(_){}});
@@ -305,7 +306,8 @@ function fiammata(n,forte){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,
 function boato(){if(!ac)return;try{const n=ac.sampleRate*1.8,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2);
   const z=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;z.buffer=buf;f.type="lowpass";f.frequency.setValueAtTime(1800,t);f.frequency.exponentialRampToValueAtTime(120,t+1.5);g.gain.value=1.6;z.connect(f);f.connect(g);g.connect(master);z.start(t);
   const o=ac.createOscillator(),g2=ac.createGain();o.type="sine";o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(28,t+1.1);g2.gain.setValueAtTime(1.2,t);g2.gain.exponentialRampToValueAtTime(.001,t+1.4);o.connect(g2);g2.connect(master);o.start(t);o.stop(t+1.5)}catch(e){}}
-function esplodi(){boato();botto();scossa=16;lampo=1;fiammata(150,true);fiammata(40)}
+function esplodi(){const colpo=f=>{boato();botto();scossa=Math.max(scossa,f);lampo=1;fiammata(150,true);fiammata(40)};colpo(18);setTimeout(()=>colpo(15),380);setTimeout(()=>colpo(22),800);sbuffo(1.4,.5);sbuffo(1.85,.5)}
+function salta(){pos++;stelle=Math.max(0,stelle-1);pop={n:-1,t:0};nota(520,0,.16,"triangle",.22);nota(390,.16,.24,"triangle",.22);aggiornaHud();salva();say(["p"+route[pos+1]],.6)}
 function rientra(y){stato="rientro";rie={A:y.s,from:bin,to:bin<0?0:1};scelta=0;inSc=null;jAtt=null;segnaScambio()}
 function passo(dt){
   tempo+=dt;muovi(dt);dopo(dt)}
@@ -314,30 +316,31 @@ function muovi(dt){
     const sx=PX[pos+1];
     if(inp.frena)v-=FRENO*dt;else if(inp.vai)v+=ACC*dt;else v-=ATTR*dt;
     v=Math.max(0,Math.min(VMAX,v));x+=v*dt;
-    {const cm=x+OFF,y=YD[pos];
-      if(y){const JJ=[{A:SW[pos],lo:0,hi:1},{A:y.s,lo:y.L?-1:0,hi:y.R?2:1}],to=bin+scelta;
-        if(!inSc&&scelta)for(const J of JJ)if(camPrev<J.A&&cm>=J.A&&bin>=J.lo&&bin<=J.hi&&to>=J.lo&&to<=J.hi){inSc={A:J.A,from:bin,to};clic();break}
-        if(inSc){const u=(cm-inSc.A)/LSW;lat=laneX(inSc.from)+(laneX(inSc.to)-laneX(inSc.from))*sm(u);if(u>=1){bin=inSc.to;inSc=null;scelta=0;lat=laneX(bin);segnaScambio()}}
-        else lat=laneX(bin);
-        jAtt=inSc?inSc:null;if(!inSc&&scelta){const J=JJ.find(J=>J.A>cm&&bin>=J.lo&&bin<=J.hi&&to>=J.lo&&to<=J.hi);if(J)jAtt={A:J.A,from:bin,to}}
-        // binario morto: fermarsi prima del respingente
-        if(!inSc&&(bin<0||bin>1)){
-          if(cm>=y.e-34){v=0;esplodi();say(["resp"],1.6);stato="boom";boomT=0;boomY=y}
-          else if(v===0&&y.e-cm<230){stelle++;pop={n:1,t:0};dinDon();say(["bravo"],.6);aggiornaHud();rientra(y)}}
-      }else{lat=laneX(bin);jAtt=null}
+    {const cm=x+OFF,YY=YD[pos]||[],JJ=[];
+      if(SW[pos]!=null)JJ.push({A:SW[pos],lo:0,hi:1});YY.forEach(y=>JJ.push({A:y.s,lo:y.L?-1:0,hi:y.R?2:1,y}));
+      // trappola: a volte lo scambio e' gia' girato verso il binario morto, e bisogna raddrizzarlo
+      if(!inSc&&bin>=0&&bin<=1){const y=YY.find(y=>!y.arm&&y.s>cm&&y.s-cm<1700);
+        if(y){y.arm=true;const d=bin===1&&y.R?1:bin===0&&y.L?-1:0;if(d&&!scelta&&!y.dep&&Math.random()<.65){scelta=d;segnaScambio();nota(880,0,.12,"square",.14);nota(880,.2,.12,"square",.14)}}}
+      const to=bin+scelta;
+      if(!inSc&&scelta)for(const J of JJ)if(camPrev<J.A&&cm>=J.A&&bin>=J.lo&&bin<=J.hi&&to>=J.lo&&to<=J.hi){inSc={A:J.A,from:bin,to,y:J.y};clic();break}
+      if(inSc){const u=(cm-inSc.A)/LSW;lat=laneX(inSc.from)+(laneX(inSc.to)-laneX(inSc.from))*sm(u);if(u>=1){bin=inSc.to;if(bin<0||bin>1)curY=inSc.y;inSc=null;scelta=0;lat=laneX(bin);segnaScambio()}}
+      else lat=laneX(bin);
+      jAtt=inSc?inSc:null;if(!inSc&&scelta){const J=JJ.find(J=>J.A>cm&&bin>=J.lo&&bin<=J.hi&&to>=J.lo&&to<=J.hi);if(J)jAtt={A:J.A,from:bin,to}}
+      // binario morto: fermarsi prima del respingente, altrimenti botto
+      if(!inSc&&(bin<0||bin>1)&&curY){const y=curY;
+        if(cm>=y.e-34){v=0;esplodi();say(["resp"],2.3);stato="boom";boomT=0;boomY=y}
+        else if(v===0&&y.e-cm<230){stelle++;pop={n:1,t:0};dinDon();say(["bravo"],.6);aggiornaHud();rientra(y)}}
       camPrev=cm}
     if(stato!=="corsa")return;
-    if(x>sx+(pos+1>=route.length-1?200:420)){v=0;stato="indietro";say(["ops"])}
-    else if(v===0&&x>PX[pos]+150){
-      const d=Math.abs(x-sx);
-      if(d<=ZONA)arriva(d<=28?3:d<=65?2:1);
-      else if(x>sx+ZONA){stato="indietro";say(["ops"])}
-    }
+    const capo=pos+1>=route.length-1;
+    if(capo&&x>sx+200){v=0;esplodi();stato="boom";boomT=0;boomY=null} // in fondo alla linea c'e' il muro
+    else if(!capo&&x>sx+ZONA+40&&!inSc&&bin>=0&&bin<=1)salta();        // fermata saltata: si va avanti
+    else if(v===0&&x>PX[pos]+150){const d=Math.abs(x-sx);if(d<=ZONA)arriva(d<=28?3:d<=65?2:1)}
   }else if(stato==="boom"){
-    boomT+=dt;if(boomT<1.3&&Math.random()<dt*70)fiammata(6);if(boomT>2.3)rientra(boomY);
+    boomT+=dt;if(boomT<1.9&&Math.random()<dt*80)fiammata(6);if(boomT>2.9){if(boomY)rientra(boomY);else{x=PX[pos+1];arriva(0)}}
   }else if(stato==="rientro"){
     x-=460*dt;const cm=x+OFF;lat=laneX(rie.to)+(laneX(rie.from)-laneX(rie.to))*sm((cm-rie.A)/LSW);
-    if(cm<=rie.A-60){bin=rie.to;lat=laneX(bin);v=0;stato="corsa";camPrev=cm}
+    if(cm<=rie.A-60){bin=rie.to;curY=null;lat=laneX(bin);v=0;stato="corsa";camPrev=cm}
   }else if(stato==="indietro"){
     const sx=PX[pos+1];x-=150*dt;if(x<=sx){x=sx;arriva(1)}
   }else if(stato==="porte"){
@@ -366,8 +369,8 @@ function dopo(dt){
   if(stato==="corsa"){const sx=PX[pos+1],manca=sx-x;
     sFrena=v>40&&manca<v*v/(2*FRENO)*1.25+45&&x<sx+ZONA;
     sVai=v<5&&!inp.vai&&manca>ZONA;
-    const y=YD[pos],cm=x+OFF;if(y){if(bin<0||bin>1)sFrena=v>40&&y.e-70-cm<v*v/(2*FRENO)*1.25+45;
-      const nx=[SW[pos],y.s].find(A=>A>cm);sSc=!scelta&&!inSc&&nx!=null&&nx-cm<1300&&bin>=0&&bin<=1}}
+    const cm=x+OFF;if((bin<0||bin>1)&&curY)sFrena=v>40&&curY.e-70-cm<v*v/(2*FRENO)*1.25+45;
+    const nx=[SW[pos]].concat((YD[pos]||[]).map(y=>y.s)).find(A=>A!=null&&A>cm);sSc=!scelta&&!inSc&&nx!=null&&nx-cm<1300&&bin>=0&&bin<=1}
   $("sx").classList.toggle("spinta",sSc);$("dx").classList.toggle("spinta",sSc);
   $("vai").classList.toggle("spinta",sVai);$("frena").classList.toggle("spinta",sFrena);
   $("comandi").classList.toggle("fermo",stato!=="corsa");
@@ -451,7 +454,7 @@ function sfondo(cam){
   ctx.fillStyle="#6dbb5c";ctx.fillRect(0,HY,VW,VH-HY);
 }
 const sm=u=>{u=lim(u,0,1);return u*u*(3-2*u)};
-function larga(w){const y=YD[trattoDi(w)];return y&&w>=y.s-30&&w<=y.e+50?y:null}
+function larga(w){return(YD[trattoDi(w)]||[]).find(y=>w>=y.s-30&&w<=y.e+50)||null}
 function trattoDi(w){let g=0;while(g<PX.length-2&&w>=PX[g+1]+OFF)g++;return g}
 function rotaie(c0,c1,za,zb,col){[-1,1].forEach(s=>quad(col,P(c0+s*6.8,1,za),P(c0+s*8.6,1,za),P(c1+s*8.6,1,zb),P(c1+s*6.8,1,zb)))}
 function segnale(z){const k=F/z,g=P(31,0,z),a=P(24,42,z),b=P(38,22,z);ctx.fillStyle="#59606b";ctx.fillRect(g[0]-k,b[1],2*k,g[1]-b[1]);
@@ -499,9 +502,10 @@ function tratto(j,cam){
       for(let s=Math.ceil(w0/12)*12;s<w1;s+=12){const za=s-cam;if(za<=ZN)continue;const q=[P(tc-11,.3,za),P(tc+11,.3,za),P(tc+11,.3,za+4),P(tc-11,.3,za+4)];ctx.beginPath();ctx.moveTo(q[0][0],q[0][1]);ctx.lineTo(q[1][0],q[1][1]);ctx.lineTo(q[2][0],q[2][1]);ctx.lineTo(q[3][0],q[3][1]);ctx.fill()}}
     rotaie(tc,tc,z0,z1,cr)});
   // scambi: quello semplice tra i due binari e quello grande verso i binari morti
-  const g=trattoDi(mz),y2=YD[g];
-  if(y2){const dg=(A,fr,to,col)=>{const a=Math.max(w0,A),e=Math.min(w1,A+LSW);if(e>a&&e-cam>ZN){const za=Math.max(a-cam,ZN),zb=e-cam,ua=sm((za+cam-A)/LSW),ub=sm((e-A)/LSW),d=laneX(to)-laneX(fr);rotaie(laneX(fr)+d*ua,laneX(fr)+d*ub,za,zb,col)}};
-    [SW[g],y2.s].forEach(A=>{dg(A,0,1,cr);dg(A,1,0,cr)});if(y2.L)dg(y2.s,0,-1,cr);if(y2.R)dg(y2.s,1,2,cr);
+  const g=trattoDi(mz),YY=YD[g]||[];
+  {const dg=(A,fr,to,col)=>{const a=Math.max(w0,A),e=Math.min(w1,A+LSW);if(e>a&&e-cam>ZN){const za=Math.max(a-cam,ZN),zb=e-cam,ua=sm((za+cam-A)/LSW),ub=sm((e-A)/LSW),d=laneX(to)-laneX(fr);rotaie(laneX(fr)+d*ua,laneX(fr)+d*ub,za,zb,col)}};
+    if(SW[g]!=null){dg(SW[g],0,1,cr);dg(SW[g],1,0,cr)}
+    YY.forEach(y2=>{dg(y2.s,0,1,cr);dg(y2.s,1,0,cr);if(y2.L)dg(y2.s,0,-1,cr);if(y2.R)dg(y2.s,1,2,cr)});
     if(jAtt&&g===pos)dg(jAtt.A,jAtt.from,jAtt.to,"#ffd23f")}
   // testate: imbocco di galleria o fine della stazione
   const zc=w0-cam;
@@ -541,8 +545,8 @@ function disegna(){
     const C=PX[k]+OFF;if(C<cam-400||C>cam+ZFAR)continue;metti(C+ZONA,z=>cartello(k,z));
     if(k===ult&&!sotto)metti(C+200,z=>paraurti(z));
     if(k<ult&&SW[k]!=null)metti(SW[k]-12,z=>segnale(z));
-    if(k<ult&&YD[k]){const y=YD[k];if(!y.R)metti(y.s-12,z=>segnale(z));metti(y.e,z=>{if(y.L)resp(z,-42);if(y.R)resp(z,42)});
-      if(y.dep){metti(y.s-60,cartelloDep);metti((y.s+y.e)/2,capannone);for(let q=y.s+LSW+150;q<y.e-100;q+=420)metti(q,z=>trenoFermo(z,70))}}
+    if(k<ult)(YD[k]||[]).forEach(y=>{metti(y.s-12,z=>segnale(z));metti(y.e,z=>{if(y.L)resp(z,-42);if(y.R)resp(z,42)});
+      if(y.dep){metti(y.s-60,cartelloDep);metti((y.s+y.e)/2,capannone);for(let q=y.s+LSW+150;q<y.e-100;q+=420)metti(q,z=>trenoFermo(z,70))}});
     const f=folla(k);
     if(k>pos)f.su.forEach(g=>{const s=g.d%2?1:-1,X=s*(50+(g.h*3)%30);metti(C+20+(g.ox+140)/280*220,z=>{const p=P(X,12,z);persona(p[0],p[1],17*F/z,g.c,g.p,1)})});
     else if(k===pos&&stato==="porte"){
@@ -564,7 +568,7 @@ function disegna(){
   fiamme.forEach(f=>{const u=f.t/f.d;ctx.globalAlpha=Math.max(0,1-u)*(f.fumo?.55:.9);ctx.fillStyle=f.fumo?"#3a3d44":FUOCO[Math.min(FUOCO.length-1,f.c+Math.floor(u*3))];ctx.beginPath();ctx.arc(f.x,f.y,f.r*(f.fumo?.8+u*1.6:1.15-u*.7),0,7);ctx.fill()});ctx.globalAlpha=1;
   if(lampo>0){ctx.fillStyle="rgba(255,240,190,"+lampo+")";ctx.fillRect(-20,-20,VW+40,VH+40)}
   finestrino();
-  if(stato==="boom"&&boomT<1.6){const z=Math.min(1,boomT*7)*(1+.06*Math.sin(tempo*30)),fs=Math.min(96,VW*.27)*z;ctx.save();ctx.translate(VW/2,VH*.4);ctx.rotate(-.1);ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+fs+"px 'Baloo 2',sans-serif";ctx.lineJoin="round";ctx.lineWidth=fs*.2;ctx.strokeStyle="#1c2430";ctx.strokeText("BOOM!",0,0);ctx.lineWidth=fs*.09;ctx.strokeStyle="#e5484d";ctx.strokeText("BOOM!",0,0);ctx.fillStyle="#ffd23f";ctx.fillText("BOOM!",0,0);ctx.restore()}
+  if(stato==="boom"&&boomT<2.3){const z=Math.min(1,boomT*7)*(1+.06*Math.sin(tempo*30)),fs=Math.min(96,VW*.27)*z;ctx.save();ctx.translate(VW/2,VH*.4);ctx.rotate(-.1);ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+fs+"px 'Baloo 2',sans-serif";ctx.lineJoin="round";ctx.lineWidth=fs*.2;ctx.strokeStyle="#1c2430";ctx.strokeText("BOOM!",0,0);ctx.lineWidth=fs*.09;ctx.strokeStyle="#e5484d";ctx.strokeText("BOOM!",0,0);ctx.fillStyle="#ffd23f";ctx.fillText("BOOM!",0,0);ctx.restore()}
   // barra del viaggio
   if(stato==="corsa"||stato==="indietro"){const fr=lim((x-PX[pos])/((PX[pos+1]||PX[pos]+1)-PX[pos]),0,1),a=30,b=VW-30;
     ctx.strokeStyle="rgba(0,0,0,.4)";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(a,22);ctx.lineTo(b,22);ctx.stroke();
@@ -573,7 +577,7 @@ function disegna(){
     ctx.fillStyle="#ffd23f";ctx.strokeStyle="#1c2430";ctx.lineWidth=2;ctx.beginPath();ctx.arc(a+(b-a)*fr,22,7,0,7);ctx.fill();ctx.stroke()}
   ctx.textAlign="center";ctx.textBaseline="middle";
   if(frenaOra){const z=1+.08*Math.sin(tempo*12);ctx.font="800 "+34*z+"px 'Baloo 2',sans-serif";ctx.lineWidth=6;ctx.strokeStyle="#fff";ctx.strokeText("FRENA!",VW/2,58);ctx.fillStyle="#e5484d";ctx.fillText("FRENA!",VW/2,58)}
-  if(pop){const u=pop.t/2.2;ctx.globalAlpha=Math.min(1,(1-u)*2.5);ctx.font=(30+Math.min(1,pop.t*5)*10)+"px sans-serif";ctx.fillText("⭐".repeat(pop.n),VW/2,VH*.36-30*u);ctx.globalAlpha=1}
+  if(pop){const u=pop.t/2.2;ctx.globalAlpha=Math.min(1,(1-u)*2.5);ctx.font=(30+Math.min(1,pop.t*5)*10)+"px sans-serif";ctx.fillText(pop.n>0?"⭐".repeat(pop.n):pop.n<0?"−⭐":"",VW/2,VH*.36-30*u);ctx.globalAlpha=1}
   coriandoli.forEach(c=>{ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.fillStyle=c.c;ctx.fillRect(-4,-2.5,8,5);ctx.restore()});
 }
 
@@ -583,7 +587,7 @@ function giroloop(t){const dt=Math.min(.05,(t-prec)/1000||0);prec=t;passo(dt);di
 function avvio(d){
   let s=d&&typeof d.stelle==="number"?d:null;
   if(!s){try{s=JSON.parse(localStorage.getItem("metroC")||"null")}catch(e){s=null}}
-  if(s){stelle=s.stelle|0;muto=!!s.muto;fantasia=!!s.fantasia}
+  if(s){stelle=s.stelle|0;muto=!!s.muto;fantasia=s.fant2!==false}
   segnaFant();
   costruisci(0,1);misura();aggiornaHud();requestAnimationFrame(giroloop);
 }
