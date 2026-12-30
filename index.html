@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Metro C">
 <meta name="theme-color" content="#161a22">
-<meta name="claude:search" content="Gioco per bambini piccoli in cui si guida un treno della Metro C di Roma da Monte Compatri-Pantano al Colosseo. Una voce saluta il bambino e gli chiede da dove partire. Si tiene premuto il pulsante verde per andare e quello rosso per frenare alla fermata, poi si aprono le porte e salgono i passeggeri. Vista in prima persona dal finestrino anteriore del treno senza conducente, con tratto all'aperto e gallerie, più binari con scambi e binari morti con respingenti, annunci vocali delle fermate con un pulsante, stelle e clacson. Simulatore di treno, gioco del macchinista.">
+<meta name="claude:search" content="Gioco per bambini piccoli in cui si guida un treno della Metro C di Roma da Monte Compatri-Pantano al Colosseo. Una voce saluta il bambino e gli chiede da dove partire. Si tiene premuto il pulsante verde per andare e quello rosso per frenare alla fermata, poi si aprono le porte e salgono i passeggeri. Vista in prima persona dal finestrino anteriore del treno senza conducente, con tratto all'aperto e gallerie, porte di banchina, distanze reali tra le fermate, deposito di Graniti, annunci vocali delle fermate con un pulsante, stelle e clacson. Simulatore di treno, gioco del macchinista.">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{--verde:#12a150;--verde2:#0b7a3b;--rosso:#e5484d;--rosso2:#b4282d;--notte:#161a22;--carta:#fffdf6;--ink:#1c2430}
@@ -96,6 +96,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 #scelte button b{font-size:1.6em;line-height:1}
 #scelte button.parla{transform:scale(1.07);border-color:#ffd23f}
 #scelte button:active{transform:translateY(5px)}
+#fant{background:#262c38;border-radius:999px;font-size:15px;padding:6px 16px;opacity:.85}
 #riascolta{width:60px;height:60px;border-radius:50%;background:#262c38;font-size:28px}
 </style>
 <div id="menu" class="velo">
@@ -107,6 +108,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
     <h1>Da dove parti?</h1>
     <div id="scelte"></div>
     <button id="riascolta" aria-label="Riascolta la voce">🔊</button>
+    <button id="fant"></button>
   </div>
 </div>
 <div id="fine" class="velo" hidden>
@@ -119,7 +121,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 <script>
 "use strict";
 // Fermate della linea C, da est a ovest. Terzo valore: 1 = all'aperto, 0 = in galleria.
-const ST=[["Monte Compatri","Pantano",1],["Graniti","",1],["Finocchio","",1],["Bolognetta","",1],["Borghesiana","",1],["Due Leoni","Fontana Candida",1],["Grotte Celoni","",1],["Torre Gaia","",1],["Torre Angela","",1],["Torrenova","",1],["Giardinetti","",0],["Torre Maura","",0],["Torre Spaccata","",0],["Alessandrino","",0],["Parco di Centocelle","",0],["Mirti","",0],["Gardenie","",0],["Teano","",0],["Malatesta","",0],["Pigneto","",0],["Lodi","",0],["San Giovanni","",0],["Porta Metronia","",0],["Colosseo","Fori Imperiali",0]];
+const ST=[["Monte Compatri","Pantano",1],["Graniti","",1],["Finocchio","",1],["Bolognetta","",1],["Borghesiana","",1],["Due Leoni","Fontana Candida",1],["Grotte Celoni","",1],["Torre Gaia","",1],["Torre Angela","",1],["Torrenova","",1],["Giardinetti","",1],["Torre Maura","",0],["Torre Spaccata","",0],["Alessandrino","",0],["Parco di Centocelle","",0],["Mirti","",0],["Gardenie","",0],["Teano","",0],["Malatesta","",0],["Pigneto","",0],["Lodi","",0],["San Giovanni","",0],["Porta Metronia","",0],["Colosseo","Fori Imperiali",0]];
+// Distanza in metri tra ogni fermata e la successiva, da est a ovest (stima da NAVITIME Transit)
+const DIST=[870,927,628,1208,830,1118,932,904,789,600,1200,960,802,964,591,609,1002,995,1115,908,759,660,1287],SCALA=7;
+let fantasia=false;
 const nome=i=>ST[i][0]+(ST[i][1]?" - "+ST[i][1]:"");
 const voce=i=>ST[i][0]+(ST[i][1]?", "+ST[i][1]:"");
 
@@ -143,9 +148,13 @@ const inp={vai:false,frena:false};
 function costruisci(da,d){
   dir=d;route=[];
   if(d>0){for(let i=da;i<ST.length;i++)route.push(i)}else{for(let i=da;i>=0;i--)route.push(i)}
-  PX=[0];for(let i=1;i<route.length;i++)PX.push(PX[i-1]+Math.round(4200+Math.random()*5200));
-  SW=[];YD=[];for(let i=0;i<route.length-1;i++){const C=PX[i]+OFF,G=PX[i+1]-PX[i],A=C+700+Math.random()*300,ys=A+LSW+250+Math.random()*150,r=Math.random();
-    SW.push(A);YD.push({s:ys,e:ys+Math.min(G-900-(ys-C),1400+Math.random()*1400),L:r<.67,R:r>.33})}
+  PX=[0];for(let i=1;i<route.length;i++)PX.push(PX[i-1]+DIST[Math.min(route[i-1],route[i])]*SCALA);
+  SW=[];YD=[];for(let i=0;i<route.length-1;i++){const C=PX[i]+OFF,G=PX[i+1]-PX[i];
+    if(fantasia){const A=C+700+Math.random()*300,ys=A+LSW+250+Math.random()*150,r=Math.random();
+      SW.push(A);YD.push({s:ys,e:ys+Math.min(G-900-(ys-C),1400+Math.random()*1400),L:r<.67,R:r>.33})}
+    else if(Math.min(route[i],route[i+1])===0){ // il deposito vero, tra Pantano e Graniti
+      SW.push(null);YD.push({s:C+900,e:C+900+Math.min(G-1800,3000),L:false,R:true,dep:true})}
+    else{SW.push(null);YD.push(null)}}
   bin=1;lat=TW;scelta=0;inSc=null;rie=null;jAtt=null;camPrev=OFF;
   pos=0;x=0;v=0;gente={};giro++;
 }
@@ -223,7 +232,7 @@ function aggiornaHud(){
   $("mute").textContent=muto?"🔇":"🔊";
 }
 function salva(){try{localStorage.setItem("metroC",JSON.stringify(dati()))}catch(e){}}
-const dati=()=>({st:route.length?route[pos]:0,dir,stelle,muto});
+const dati=()=>({st:route.length?route[pos]:0,dir,stelle,muto,fantasia});
 
 function premi(btn,k){
   btn.addEventListener("pointerdown",e=>{e.preventDefault();inp[k]=true;btn.classList.add("on");try{btn.setPointerCapture(e.pointerId)}catch(_){}});
@@ -253,6 +262,8 @@ function chiedi(conIntro){
 }
 $("tocca").addEventListener("click",()=>{audio();try{ac&&ac.resume()}catch(e){}$("m1").hidden=true;$("m2").hidden=false;dinDon();chiedi(true)});
 $("riascolta").addEventListener("click",()=>{audio();chiedi(false)});
+function segnaFant(){$("fant").textContent="🔀 Scambi di fantasia: "+(fantasia?"sì":"no")}
+$("fant").addEventListener("click",()=>{fantasia=!fantasia;segnaFant();salva()});
 function parti(da){
   audio();try{ac&&ac.resume()}catch(e){}fermaLuci();
   costruisci(da,1);$("menu").hidden=true;stato="corsa";aggiornaHud();segnaScambio();dinDon();
@@ -398,6 +409,20 @@ function palo(z){const k=F/z,g=P(-34,0,z),t=P(-34,60,z),e=P(18,58,z);ctx.fillSty
   ctx.fillRect(g[0]-pw/2,t[1],pw,g[1]-t[1]);ctx.fillRect(t[0],e[1]-pw/2,e[0]-t[0],pw)}
 function resp(z,c){fronte("#59606b",c-12,c-8,0,20,z);fronte("#59606b",c+8,c+12,0,20,z);fronte("#e5484d",c-15,c+15,10,21,z);fronte("#fff",c-9,c-3,10,21,z);fronte("#fff",c+3,c+9,10,21,z)}
 function paraurti(z){resp(z,-14);resp(z,14)}
+function capannone(z){const g=P(185,0,z),k=F/z,w=150*k,h=46*k;ctx.fillStyle="#b9bec8";ctx.fillRect(g[0]-w/2,g[1]-h,w,h);ctx.fillStyle="#12a150";ctx.fillRect(g[0]-w/2,g[1]-h,w,6*k);ctx.fillStyle="#3a4252";for(let i=0;i<4;i++)ctx.fillRect(g[0]-w/2+(8+i*36)*k,g[1]-30*k,26*k,30*k)}
+function trenoFermo(z,X){const g=P(X,1,z),k=F/z,w=20*k,h=30*k;ctx.fillStyle="#f5f7fa";rr(g[0]-w/2,g[1]-h,w,h,4*k);ctx.fill();ctx.fillStyle="#243447";rr(g[0]-w*.38,g[1]-h*.88,w*.76,h*.4,2*k);ctx.fill();ctx.fillStyle="#12a150";ctx.fillRect(g[0]-w/2,g[1]-h*.34,w,h*.1);ctx.fillStyle="#ffe066";ctx.beginPath();ctx.arc(g[0]-w*.3,g[1]-h*.12,1.6*k,0,7);ctx.arc(g[0]+w*.3,g[1]-h*.12,1.6*k,0,7);ctx.fill()}
+function cartelloDep(z){const a=P(100,36,z),b=P(150,22,z),g=P(125,0,z),k=F/z;ctx.fillStyle="#59606b";ctx.fillRect(g[0]-k,b[1],2*k,g[1]-b[1]);ctx.fillStyle="#fff";rr(a[0],a[1],b[0]-a[0],b[1]-a[1],2*k);ctx.fill();ctx.strokeStyle="#12a150";ctx.lineWidth=Math.max(1,k);ctx.stroke();if(k*6.5<5)return;ctx.fillStyle="#1c2430";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+6.4*k+"px 'Baloo 2',sans-serif";ctx.fillText("Deposito Graniti",(a[0]+b[0])/2,(a[1]+b[1])/2)}
+// Porte di banchina: parete di vetro tra binari e banchina, si apre solo dal lato del treno fermo
+function vetro(j,cam){
+  const w0=j*SEG,w1=w0+SEG,z1=w1-cam,z0=Math.max(w0-cam,ZN);if(z1<=ZN+.01)return;const t=tipo(w0+SEG/2);if(t!=="U"&&t!=="S")return;
+  const k=vicina(w0+SEG/2-OFF),ap=stato==="porte"&&k===pos,lato=bin>=1?1:-1,porta=j%2===0,b=t==="U"?lim(1.1-z0/2400,.4,1):1;
+  let o=0;if(ap)o=T<.6?T/.6:T>3.3?Math.max(0,1-(T-3.3)/.6):1;
+  [-1,1].forEach(s=>{const a=porta&&ap&&s===lato?1-o:1;
+    if(a>.02){ctx.globalAlpha=a;muro(porta?"rgba(150,220,200,.36)":"rgba(170,215,240,.26)",s*36.5,12,34,z0,z1);if(porta)muro(tinta([18,161,80],b),s*36.4,12,13.5,z0,z1);ctx.globalAlpha=1}
+    muro(tinta([205,211,219],b),s*36.5,34,38,z0,z1);
+    if(porta&&ap&&s===lato&&o>.5)muro("#3ddc84",s*36.3,35,37,z0,z1);
+    if(w0-cam>ZN)muro(tinta([150,158,170],b),s*36.5,12,34,w0-cam,Math.min(w0-cam+1.6,z1))});
+}
 function sfondo(cam){
   const g=ctx.createLinearGradient(0,0,0,HY);g.addColorStop(0,"#5fb8ff");g.addColorStop(1,"#e4f5ff");ctx.fillStyle=g;ctx.fillRect(0,0,VW,HY+1);
   ctx.fillStyle="#fff3b0";ctx.beginPath();ctx.arc(VW*.8,HY*.3,20,0,7);ctx.fill();ctx.fillStyle="#ffe066";ctx.beginPath();ctx.arc(VW*.8,HY*.3,14,0,7);ctx.fill();
@@ -415,7 +440,7 @@ function segnale(z){const k=F/z,g=P(31,0,z),a=P(24,42,z),b=P(38,22,z);ctx.fillSt
   ctx.fillStyle=scelta?"#ffd23f":"#3ddc84";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+15*k+"px sans-serif";ctx.fillText(scelta<0?"↖":scelta>0?"↗":"↑",(a[0]+b[0])/2,(a[1]+b[1])/2)}
 function tratto(j,cam){
   const w0=j*SEG,w1=w0+SEG,z1=w1-cam,z0=Math.max(w0-cam,ZN);if(z1<=ZN+.01)return;
-  const t=tipo(w0+SEG/2),alt=j&1,yl=larga(w0+SEG/2),hw=yl?66:46,bw=yl?60:32;let b=1;
+  const t=tipo(w0+SEG/2),alt=j&1,yl=larga(w0+SEG/2),hw=yl?66:46,bw=yl?(yl.dep?94:60):32,arch=route[vicina(w0+SEG/2-OFF)]>=21;let b=1;
   if(t==="T"){
     b=lim(1.08-z0/800,.1,1);
     pav(tinta([52,56,64],b),-hw,hw,0,z0,z1);
@@ -429,7 +454,8 @@ function tratto(j,cam){
     pav(tinta([238,241,245],b),-90,90,70,z0,z1);
     pav(tinta([255,250,214],b),-63,-56,69.8,z0,z1);pav(tinta([255,250,214],b),56,63,69.8,z0,z1);
     [-1,1].forEach(s=>{
-      muro(tinta(alt?[244,246,249]:[229,233,239],b),s*90,12,70,z0,z1);
+      muro(tinta(arch?(alt?[232,214,182]:[220,200,166]):(alt?[244,246,249]:[229,233,239]),b),s*90,12,70,z0,z1);
+      if(arch&&j%3===0&&z1-z0>36){muro(tinta([70,52,38],b),s*89.6,22,50,z0+4,z1-4);muro(tinta([255,220,150],b),s*89.4,25,47,z0+7,z1-7);muro(tinta([160,96,54],b),s*89.2,25,37,z0+16,z1-16)}
       muro(tinta([18,161,80],b),s*89.8,58,64,z0,z1);
       pav(tinta(alt?[205,209,216]:[193,198,206],b),s*36,s*90,12,z0,z1);
       pav(tinta([255,210,63],b),s*36,s*40,12.1,z0,z1);
@@ -445,7 +471,7 @@ function tratto(j,cam){
       if(j%3===0&&w0-cam>ZN){const g=P(s*87,12,w0-cam),tp=P(s*87,60,w0-cam),pw=Math.max(1,2.2*F/(w0-cam));ctx.fillStyle="#7d838d";ctx.fillRect(g[0]-pw/2,tp[1],pw,g[1]-tp[1])}})}
   }
   const cr=tinta([201,206,214],Math.max(b,.45)),kz=vicina(w0+SEG/2-OFF),C=PX[kz]+OFF,ya=Math.max(w0,C-ZONA)-cam,ye=Math.min(w1,C+ZONA)-cam;
-  const corsie=[0,1],mz=w0+SEG/2;if(yl&&mz>=yl.s+LSW-25&&mz<=yl.e){if(yl.L)corsie.push(-1);if(yl.R)corsie.push(2)}
+  const corsie=[0,1],mz=w0+SEG/2;if(yl&&mz>=yl.s+LSW-25&&mz<=yl.e){if(yl.L)corsie.push(-1);if(yl.R)corsie.push(2);if(yl.dep)corsie.push(3)}
   corsie.forEach(ci=>{const tc=laneX(ci);
     // zona gialla dove fermarsi
     if(ci>=0&&ci<=1&&ye>Math.max(ya,ZN))pav(tinta([255,210,63],Math.max(b,.75)),tc-6.3,tc+6.3,.2,Math.max(ya,ZN),ye);
@@ -495,23 +521,26 @@ function disegna(){
   for(let k=0;k<=ult;k++){
     const C=PX[k]+OFF;if(C<cam-400||C>cam+ZFAR)continue;metti(C+ZONA,z=>cartello(k,z));
     if(k===ult&&!sotto)metti(C+200,z=>paraurti(z));
-    if(k<ult&&YD[k]){const y=YD[k];metti(SW[k]-12,z=>segnale(z));if(!y.R)metti(y.s-12,z=>segnale(z));metti(y.e,z=>{if(y.L)resp(z,-42);if(y.R)resp(z,42)})}
+    if(k<ult&&SW[k]!=null)metti(SW[k]-12,z=>segnale(z));
+    if(k<ult&&YD[k]){const y=YD[k];if(!y.R)metti(y.s-12,z=>segnale(z));metti(y.e,z=>{if(y.L)resp(z,-42);if(y.R)resp(z,42)});
+      if(y.dep){metti(y.s-60,cartelloDep);metti((y.s+y.e)/2,capannone);for(let q=y.s+LSW+150;q<y.e-100;q+=420)metti(q,z=>trenoFermo(z,70))}}
     const f=folla(k);
     if(k>pos)f.su.forEach(g=>{const s=g.d%2?1:-1,X=s*(50+(g.h*3)%30);metti(C+20+(g.ox+140)/280*220,z=>{const p=P(X,12,z);persona(p[0],p[1],17*F/z,g.c,g.p,1)})});
     else if(k===pos&&stato==="porte"){
-      f.su.forEach(g=>{const s=g.d%2?1:-1,X0=s*(50+(g.h*3)%30),u=lim((T-1.2)/1.1,0,1),X=X0+(s*41-X0)*u,al=1-lim((T-2.3)/.6,0,1);
+      const lato=bin>=1?1:-1;
+      f.su.forEach(g=>{const s=g.d%2?1:-1,X0=s*(50+(g.h*3)%30),qui=s===lato,u=qui?lim((T-1.2)/1.1,0,1):0,X=X0+(s*41-X0)*u,al=qui?1-lim((T-2.3)/.6,0,1):1;
         metti(C+20+(g.ox+140)/280*220,z=>{const p=P(X,12,z);persona(p[0],p[1],17*F/z,g.c,g.p,al)})});
-      f.giu.forEach(g=>{const t0=.5+g.r*.5,w=T-t0;if(w<=0)return;const X=g.s*(41+Math.min(40,w*22)),al=Math.min(1,w*3,(3.4-T)*2);
+      f.giu.forEach(g=>{const t0=.5+g.r*.5,w=T-t0;if(w<=0)return;const X=lato*(41+Math.min(40,w*22)),al=Math.min(1,w*3,(3.4-T)*2);
         metti(C+30+g.r*200,z=>{const p=P(X,12,z);persona(p[0],p[1],17*F/z,g.c,g.p,al)})});
     }
   }
   for(let m=Math.ceil((cam+ZN)/90);m<=Math.floor((cam+ZFAR)/90);m++){
     const wx=m*90,t=tipo(wx);if(t!=="O"&&t!=="S")continue;const h=hash(m),s=m%2?1:-1;
     const lg=larga(wx);
-    if(t==="O"){metti(wx,z=>pino(s*((lg?76:60)+h%80),z,34+h%22));if(m%3===0)metti(wx+30,z=>casa(-s*(150+h%130),z,h))}
+    if(t==="O"){metti(wx,z=>pino(s*((lg?(lg.dep?112:76):60)+h%80),z,34+h%22));if(m%3===0&&!(lg&&lg.dep))metti(wx+30,z=>casa(-s*(150+h%130),z,h))}
     if(m%2===0&&t==="O"&&!lg&&!larga(wx+40))metti(wx+10,z=>palo(z));
   }
-  for(let j=jf;j>=jn;j--){tratto(j,cam);const l=cose[j];if(l){l.sort((p,q)=>q.z-p.z);l.forEach(o=>o.fn(o.z))}}
+  for(let j=jf;j>=jn;j--){tratto(j,cam);const l=cose[j];if(l){l.sort((p,q)=>q.z-p.z);l.forEach(o=>o.fn(o.z))}vetro(j,cam)}
   // esplosione: fiamme, fumo e lampo
   fiamme.forEach(f=>{const u=f.t/f.d;ctx.globalAlpha=Math.max(0,1-u)*(f.fumo?.55:.9);ctx.fillStyle=f.fumo?"#3a3d44":FUOCO[Math.min(FUOCO.length-1,f.c+Math.floor(u*3))];ctx.beginPath();ctx.arc(f.x,f.y,f.r*(f.fumo?.8+u*1.6:1.15-u*.7),0,7);ctx.fill()});ctx.globalAlpha=1;
   if(lampo>0){ctx.fillStyle="rgba(255,240,190,"+lampo+")";ctx.fillRect(-20,-20,VW+40,VH+40)}
@@ -535,7 +564,8 @@ function giroloop(t){const dt=Math.min(.05,(t-prec)/1000||0);prec=t;passo(dt);di
 function avvio(d){
   let s=d&&typeof d.stelle==="number"?d:null;
   if(!s){try{s=JSON.parse(localStorage.getItem("metroC")||"null")}catch(e){s=null}}
-  if(s){stelle=s.stelle|0;muto=!!s.muto}
+  if(s){stelle=s.stelle|0;muto=!!s.muto;fantasia=!!s.fantasia}
+  segnaFant();
   costruisci(0,1);misura();aggiornaHud();requestAnimationFrame(giroloop);
 }
 window.claude?.hot?.snapshot?.(()=>dati());
