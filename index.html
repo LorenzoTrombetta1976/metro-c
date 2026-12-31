@@ -17,7 +17,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--notte);color:#fff;font-family:"Baloo 2",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 body{display:flex;flex-direction:column;height:100dvh}
-button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;padding:0;margin:0;-webkit-appearance:none;appearance:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 #lbl{font-size:13px;opacity:.75;line-height:1.1}
 #next{font-size:24px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stars{flex:none;font-size:22px;font-weight:800;background:#262c38;border-radius:999px;padding:2px 12px}
-#mute{flex:none;width:44px;height:44px;border-radius:50%;background:#262c38;font-size:22px}
+#mute,#ricomincia{flex:none;width:44px;height:44px;border-radius:50%;background:#262c38;font-size:22px}
 #dots{display:flex;align-items:center;gap:2px;padding:4px 14px 8px}
 #dots i{flex:1;height:6px;border-radius:3px;background:#3a4252}
 #dots i.fatto{background:var(--verde2)}
@@ -40,6 +40,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
   <div id="badge">C</div>
   <div id="info"><div id="lbl">Prossima fermata</div><div id="next">Metro C</div></div>
   <div id="stars">⭐ <span id="nstars">0</span></div>
+  <button id="ricomincia" aria-label="Ricomincia">🔄</button>
   <button id="mute" aria-label="Suono">🔊</button>
 </div>
 <div id="dots" aria-hidden="true"></div>
@@ -57,12 +58,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 .big.on{transform:translateY(6px);box-shadow:0 2px 0 var(--ombra)}
 #frena{background:var(--rosso);--ombra:var(--rosso2)}
 #vai{background:var(--verde);--ombra:var(--verde2)}
-#centro{flex:none;width:136px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:9px 8px;padding-bottom:5px}
+#centro{flex:none;width:clamp(120px,30vw,190px);display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:6px}
 .mini{border-radius:16px;font-size:26px;line-height:1;box-shadow:0 5px 0 var(--ombra);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800}
 .mini:active,.mini.on{transform:translateY(4px);box-shadow:0 1px 0 var(--ombra)}
 #clacson{background:#ffd23f;--ombra:#c79a00}
 #annuncio{background:#4aa3ff;--ombra:#2470c2}
-.freccia{background:#5b6474;--ombra:#3a4252;font-size:30px}
+.freccia{background:#5b6474;--ombra:#3a4252;font-size:40px}
 
 .freccia.dev{background:#ffd23f;--ombra:#c79a00;color:#1c2430}
 .big.spinta,.mini.spinta{animation:spinta .7s ease-in-out infinite}
@@ -72,8 +73,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 <div id="comandi">
   <button id="frena" class="big"><b>✋</b>FRENA</button>
   <div id="centro">
-    <button id="clacson" class="mini" aria-label="Clacson">📣</button>
-    <button id="annuncio" class="mini" aria-label="Annuncio della fermata">🔔</button>
     <button id="sx" class="mini freccia" aria-label="Scambio a sinistra">↖</button>
     <button id="dx" class="mini freccia" aria-label="Scambio a destra">↗</button>
   </div>
@@ -90,7 +89,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 .parti:active{transform:translateY(6px);box-shadow:0 2px 0 var(--verde2)}
 #m1,#m2{display:flex;flex-direction:column;align-items:center;gap:16px}
 #m1[hidden],#m2[hidden]{display:none}
-#tocca{width:min(60vw,240px);height:min(60vw,240px);border-radius:50%;background:var(--verde);box-shadow:0 12px 0 var(--verde2);font-size:min(30vw,120px);line-height:1;animation:spinta 1s ease-in-out infinite}
+#m1,#m2{width:100%}
+#tocca{display:grid;place-items:center;width:min(60vw,240px);height:min(60vw,240px);border-radius:50%;background:var(--verde);box-shadow:0 12px 0 var(--verde2);font-size:min(30vw,120px);line-height:1;animation:spinta 1s ease-in-out infinite}
 #scelte{display:flex;flex-direction:column;gap:16px;width:min(86vw,440px)}
 #scelte button{border-radius:26px;font-size:clamp(22px,6.5vw,32px);font-weight:800;line-height:1.1;padding:16px 18px;display:flex;align-items:center;gap:14px;text-align:left;box-shadow:0 8px 0 rgba(0,0,0,.35);border:5px solid transparent;transition:transform .15s}
 #scelte button b{font-size:1.6em;line-height:1}
@@ -124,7 +124,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 const ST=[["Monte Compatri","Pantano",1],["Graniti","",1],["Finocchio","",1],["Bolognetta","",1],["Borghesiana","",1],["Due Leoni","Fontana Candida",1],["Grotte Celoni","",1],["Torre Gaia","",1],["Torre Angela","",1],["Torrenova","",1],["Giardinetti","",1],["Torre Maura","",0],["Torre Spaccata","",0],["Alessandrino","",0],["Parco di Centocelle","",0],["Mirti","",0],["Gardenie","",0],["Teano","",0],["Malatesta","",0],["Pigneto","",0],["Lodi","",0],["San Giovanni","",0],["Porta Metronia","",0],["Colosseo","Fori Imperiali",0]];
 // Distanza in metri tra ogni fermata e la successiva, da est a ovest (stima da NAVITIME Transit)
 const DIST=[870,927,628,1208,830,1118,932,904,789,600,1200,960,802,964,591,609,1002,995,1115,908,759,660,1287],SCALA=7;
-let fantasia=true,curY=null;
+let fantasia=true,curY=null,STL=[],inc=null,tInc=8;
 const nome=i=>ST[i][0]+(ST[i][1]?" - "+ST[i][1]:"");
 const voce=i=>ST[i][0]+(ST[i][1]?", "+ST[i][1]:"");
 
@@ -149,7 +149,9 @@ function costruisci(da,d){
   dir=d;route=[];
   if(d>0){for(let i=da;i<ST.length;i++)route.push(i)}else{for(let i=da;i>=0;i--)route.push(i)}
   PX=[0];for(let i=1;i<route.length;i++)PX.push(PX[i-1]+DIST[Math.min(route[i-1],route[i])]*SCALA);
+  STL=[];inc=null;tInc=8;
   SW=[];YD=[];for(let i=0;i<route.length-1;i++){const C=PX[i]+OFF,G=PX[i+1]-PX[i];
+    {const a=[];for(let w=C+650;w<C+G-650;w+=520+Math.random()*500)a.push({w,l:Math.random()<.5?0:1});STL.push(a)}
     if(fantasia){const A=C+700+Math.random()*300,L=[];let c=A+LSW+250;
       for(;;){const ys=c+Math.random()*200,len=700+Math.random()*700;if(ys+len>C+G-900)break;const r=Math.random();L.push({s:ys,e:ys+len,L:r<.67,R:r>.33});c=ys+len+350+Math.random()*300}
       SW.push(A);YD.push(L)}
@@ -256,11 +258,9 @@ function premi(btn,k){
   btn.addEventListener("contextmenu",e=>e.preventDefault());
 }
 premi($("vai"),"vai");premi($("frena"),"frena");
-$("clacson").addEventListener("pointerdown",e=>{e.preventDefault();audio();clacson();});
 function segnaScambio(){$("sx").classList.toggle("dev",scelta<0);$("dx").classList.toggle("dev",scelta>0)}
 [["sx",-1],["dx",1]].forEach(([id,d])=>$(id).addEventListener("pointerdown",e=>{e.preventDefault();if(stato!=="corsa"||inSc)return;audio();scelta=scelta===d?0:d;clic();segnaScambio()}));
 function annuncia(){const capo=pos>=route.length-1;say(stato==="porte"||capo?["f"+route[pos]]:["p"+route[pos+1]],.9)}
-$("annuncio").addEventListener("pointerdown",e=>{e.preventDefault();if(!route.length||stato==="menu")return;audio();dinDon();annuncia()});
 $("mute").addEventListener("click",()=>{muto=!muto;if(master)master.gain.value=muto?0:1;if(muto){try{speechSynthesis.cancel()}catch(e){}}aggiornaHud();salva()});
 addEventListener("keydown",e=>{if(e.repeat)return;if(e.key==="ArrowRight"||e.key==="ArrowUp")inp.vai=true;if(e.key===" "||e.key==="ArrowDown"||e.key==="ArrowLeft")inp.frena=true;if(e.key==="h"||e.key==="H"){audio();clacson()}});
 addEventListener("keyup",e=>{if(e.key==="ArrowRight"||e.key==="ArrowUp")inp.vai=false;if(e.key===" "||e.key==="ArrowDown"||e.key==="ArrowLeft")inp.frena=false});
@@ -278,6 +278,8 @@ function chiedi(conIntro){
 }
 $("tocca").addEventListener("click",()=>{audio();try{ac&&ac.resume()}catch(e){}$("m1").hidden=true;$("m2").hidden=false;dinDon();chiedi(true)});
 $("riascolta").addEventListener("click",()=>{audio();chiedi(false)});
+$("ricomincia").addEventListener("click",()=>{audio();inVoce.forEach(z=>{try{z.stop()}catch(e){}});inVoce=[];v=0;inp.vai=inp.frena=false;fiamme=[];coriandoli=[];pop=null;
+  stato="menu";costruisci(0,1);$("fine").hidden=true;$("menu").hidden=false;$("m1").hidden=true;$("m2").hidden=false;aggiornaHud();segnaScambio();chiedi(false)});
 function segnaFant(){$("fant").textContent="🔀 Scambi di fantasia: "+(fantasia?"sì":"no")}
 $("fant").addEventListener("click",()=>{fantasia=!fantasia;segnaFant();salva()});
 function parti(da){
@@ -330,6 +332,11 @@ function muovi(dt){
       if(!inSc&&(bin<0||bin>1)&&curY){const y=curY;
         if(cm>=y.e-34){v=0;esplodi();say(["resp"],2.3);stato="boom";boomT=0;boomY=y}
         else if(v===0&&y.e-cm<230){stelle++;pop={n:1,t:0};dinDon();say(["bravo"],.6);aggiornaHud();rientra(y)}}
+      // stelline da raccogliere: bisogna essere sul binario giusto
+      (STL[pos]||[]).forEach(q=>{if(!q.t&&!inSc&&bin===q.l&&Math.abs(cm-q.w)<32){q.t=1;stelle++;nota(1320,0,.08,"triangle",.2);nota(1760,.08,.14,"triangle",.2);$("nstars").textContent=stelle}});
+      // ogni tanto un treno passa sull'altro binario
+      if(!inc){tInc-=dt;if(tInc<=0&&v>120&&pos<route.length-3){inc={w:cm+1800};tInc=12+Math.random()*14}}
+      else{const p0=inc.w;inc.w-=430*dt;if(p0>cm+40&&inc.w<=cm+40)sbuffo(0,.4);if(inc.w<cm-400)inc=null}
       camPrev=cm}
     if(stato!=="corsa")return;
     const capo=pos+1>=route.length-1;
@@ -429,8 +436,19 @@ function casa(X,z,m){const g=P(X,0,z),k=F/z,w=46*k,h=(26+m%3*10)*k;ctx.fillStyle
   ctx.fillStyle="#5b7c99";ctx.fillRect(g[0]-w*.3,g[1]-h*.75,w*.2,7*k);ctx.fillRect(g[0]+w*.1,g[1]-h*.75,w*.2,7*k)}
 function palo(z){const k=F/z,g=P(-34,0,z),t=P(-34,60,z),e=P(18,58,z);ctx.fillStyle="#6f7680";const pw=Math.max(1,1.6*k);
   ctx.fillRect(g[0]-pw/2,t[1],pw,g[1]-t[1]);ctx.fillRect(t[0],e[1]-pw/2,e[0]-t[0],pw)}
-function resp(z,c){fronte("#59606b",c-12,c-8,0,20,z);fronte("#59606b",c+8,c+12,0,20,z);fronte("#e5484d",c-15,c+15,10,21,z);fronte("#fff",c-9,c-3,10,21,z);fronte("#fff",c+3,c+9,10,21,z)}
+function resp(z,c){ // respingente: cumulo di ghiaia, telaio d'acciaio, trave bianca e rossa, lampada rossa
+  const m=[P(c-16,0,z+30),P(c+16,0,z+30),P(c+7,12,z+30),P(c-7,12,z+30)];ctx.fillStyle="#8a7a66";ctx.beginPath();ctx.moveTo(m[0][0],m[0][1]);m.slice(1).forEach(q=>ctx.lineTo(q[0],q[1]));ctx.fill();
+  fronte("#454c58",c-12,c-8.5,0,25,z+12);fronte("#454c58",c+8.5,c+12,0,25,z+12);
+  muro("#59606b",c-10.2,17,21,z,z+12);muro("#59606b",c+10.2,17,21,z,z+12);muro("#59606b",c-10.2,4,8,z,z+12);muro("#59606b",c+10.2,4,8,z,z+12);
+  fronte("#59606b",c-12.5,c-8,0,27,z);fronte("#59606b",c+8,c+12.5,0,27,z);
+  fronte("#e5484d",c-19,c+19,13,26,z);for(let i=0;i<4;i++)fronte("#fff",c-19+3+i*10,c-19+8+i*10,13,26,z);
+  fronte("#1c2430",c-13,c-9,16,23,z-.5);fronte("#1c2430",c+9,c+13,16,23,z-.5);
+  const l=P(c,31,z),k=F/z;ctx.fillStyle="#59606b";ctx.fillRect(l[0]-.8*k,l[1],1.6*k,5*k);ctx.fillStyle="rgba(255,60,60,.35)";ctx.beginPath();ctx.arc(l[0],l[1],5*k,0,7);ctx.fill();ctx.fillStyle="#ff3b3b";ctx.beginPath();ctx.arc(l[0],l[1],2.6*k,0,7);ctx.fill()}
 function paraurti(z){resp(z,-14);resp(z,14)}
+function stella(z,X){const p=P(X,13+Math.sin(tempo*4+X)*1.5,z),k=F/z;if(k*11<3)return;ctx.textAlign="center";ctx.textBaseline="middle";ctx.font=11*k+"px sans-serif";ctx.fillText("⭐",p[0],p[1])}
+function trenoContro(zf,X){const zb=zf+260,za=Math.max(zf,ZN+.5),s=X<CAMX?1:-1;
+  if(zb>za){muro("#e9edf2",X+s*9,3,33,za,zb);muro("#12a150",X+s*9.05,9,12,za,zb);muro("#243447",X+s*9.05,18,28,za,zb)}
+  if(zf>ZN+1)trenoFermo(zf,X)}
 function capannone(z){const g=P(185,0,z),k=F/z,w=150*k,h=46*k;ctx.fillStyle="#b9bec8";ctx.fillRect(g[0]-w/2,g[1]-h,w,h);ctx.fillStyle="#12a150";ctx.fillRect(g[0]-w/2,g[1]-h,w,6*k);ctx.fillStyle="#3a4252";for(let i=0;i<4;i++)ctx.fillRect(g[0]-w/2+(8+i*36)*k,g[1]-30*k,26*k,30*k)}
 function trenoFermo(z,X){const g=P(X,1,z),k=F/z,w=20*k,h=30*k;ctx.fillStyle="#f5f7fa";rr(g[0]-w/2,g[1]-h,w,h,4*k);ctx.fill();ctx.fillStyle="#243447";rr(g[0]-w*.38,g[1]-h*.88,w*.76,h*.4,2*k);ctx.fill();ctx.fillStyle="#12a150";ctx.fillRect(g[0]-w/2,g[1]-h*.34,w,h*.1);ctx.fillStyle="#ffe066";ctx.beginPath();ctx.arc(g[0]-w*.3,g[1]-h*.12,1.6*k,0,7);ctx.arc(g[0]+w*.3,g[1]-h*.12,1.6*k,0,7);ctx.fill()}
 function cartelloDep(z){const a=P(100,36,z),b=P(150,22,z),g=P(125,0,z),k=F/z;ctx.fillStyle="#59606b";ctx.fillRect(g[0]-k,b[1],2*k,g[1]-b[1]);ctx.fillStyle="#fff";rr(a[0],a[1],b[0]-a[0],b[1]-a[1],2*k);ctx.fill();ctx.strokeStyle="#12a150";ctx.lineWidth=Math.max(1,k);ctx.stroke();if(k*6.5<5)return;ctx.fillStyle="#1c2430";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+6.4*k+"px 'Baloo 2',sans-serif";ctx.fillText("Deposito Graniti",(a[0]+b[0])/2,(a[1]+b[1])/2)}
@@ -454,7 +472,7 @@ function sfondo(cam){
   ctx.fillStyle="#6dbb5c";ctx.fillRect(0,HY,VW,VH-HY);
 }
 const sm=u=>{u=lim(u,0,1);return u*u*(3-2*u)};
-function larga(w){return(YD[trattoDi(w)]||[]).find(y=>w>=y.s-30&&w<=y.e+50)||null}
+function larga(w){return(YD[trattoDi(w)]||[]).find(y=>w>=y.s-30&&w<=y.e+280)||null}
 function trattoDi(w){let g=0;while(g<PX.length-2&&w>=PX[g+1]+OFF)g++;return g}
 function rotaie(c0,c1,za,zb,col){[-1,1].forEach(s=>quad(col,P(c0+s*6.8,1,za),P(c0+s*8.6,1,za),P(c1+s*8.6,1,zb),P(c1+s*6.8,1,zb)))}
 function segnale(z){const k=F/z,g=P(31,0,z),a=P(24,42,z),b=P(38,22,z);ctx.fillStyle="#59606b";ctx.fillRect(g[0]-k,b[1],2*k,g[1]-b[1]);
@@ -542,11 +560,13 @@ function disegna(){
   const cose={};
   const metti=(wz,fn)=>{const z=wz-cam;if(z<ZN+1||z>ZFAR)return;const j=Math.floor(wz/SEG);(cose[j]||(cose[j]=[])).push({z,fn})};
   for(let k=0;k<=ult;k++){
-    const C=PX[k]+OFF;if(C<cam-400||C>cam+ZFAR)continue;metti(C+ZONA,z=>cartello(k,z));
+    const C=PX[k]+OFF,vicino=!(C<cam-400||C>cam+ZFAR);if(vicino)metti(C+ZONA,z=>cartello(k,z));
     if(k===ult&&!sotto)metti(C+200,z=>paraurti(z));
     if(k<ult&&SW[k]!=null)metti(SW[k]-12,z=>segnale(z));
     if(k<ult)(YD[k]||[]).forEach(y=>{metti(y.s-12,z=>segnale(z));metti(y.e,z=>{if(y.L)resp(z,-42);if(y.R)resp(z,42)});
       if(y.dep){metti(y.s-60,cartelloDep);metti((y.s+y.e)/2,capannone);for(let q=y.s+LSW+150;q<y.e-100;q+=420)metti(q,z=>trenoFermo(z,70))}});
+    if(k<ult)(STL[k]||[]).forEach(q=>{if(!q.t)metti(q.w,z=>stella(z,laneX(q.l)))});
+    if(!vicino)continue; // scambi, respingenti e stelle si vedono lungo tutta la tratta, non solo vicino alla fermata
     const f=folla(k);
     if(k>pos)f.su.forEach(g=>{const s=g.d%2?1:-1,X=s*(50+(g.h*3)%30);metti(C+20+(g.ox+140)/280*220,z=>{const p=P(X,12,z);persona(p[0],p[1],17*F/z,g.c,g.p,1)})});
     else if(k===pos&&stato==="porte"){
@@ -557,6 +577,7 @@ function disegna(){
         metti(C+30+g.r*200,z=>{const p=P(X,12,z);persona(p[0],p[1],17*F/z,g.c,g.p,al)})});
     }
   }
+  if(inc&&!(sotto&&inc.w+260>fineW)){const X=laneX(bin>=1?0:1),w=inc.w;metti(Math.max(w,cam+ZN+2),()=>trenoContro(w-cam,X))}
   for(let m=Math.ceil((cam+ZN)/90);m<=Math.floor((cam+ZFAR)/90);m++){
     const wx=m*90,t=tipo(wx);if(t!=="O"&&t!=="S")continue;const h=hash(m),s=m%2?1:-1;
     const lg=larga(wx);
