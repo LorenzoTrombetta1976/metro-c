@@ -63,7 +63,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;padd
 .mini:active,.mini.on{transform:translateY(4px);box-shadow:0 1px 0 var(--ombra)}
 #clacson{background:#ffd23f;--ombra:#c79a00}
 #annuncio{background:#4aa3ff;--ombra:#2470c2}
-.freccia{background:#5b6474;--ombra:#3a4252;font-size:40px}
+.freccia{background:#2f6fd6;--ombra:#1d4a99;font-size:40px}
 
 .freccia.dev{background:#ffd23f;--ombra:#c79a00;color:#1c2430}
 .big.spinta,.mini.spinta{animation:spinta .7s ease-in-out infinite}
@@ -475,9 +475,13 @@ const sm=u=>{u=lim(u,0,1);return u*u*(3-2*u)};
 function larga(w){return(YD[trattoDi(w)]||[]).find(y=>w>=y.s-30&&w<=y.e+280)||null}
 function trattoDi(w){let g=0;while(g<PX.length-2&&w>=PX[g+1]+OFF)g++;return g}
 function rotaie(c0,c1,za,zb,col){[-1,1].forEach(s=>quad(col,P(c0+s*6.8,1,za),P(c0+s*8.6,1,za),P(c1+s*8.6,1,zb),P(c1+s*6.8,1,zb)))}
-function segnale(z){const k=F/z,g=P(31,0,z),a=P(24,42,z),b=P(38,22,z);ctx.fillStyle="#59606b";ctx.fillRect(g[0]-k,b[1],2*k,g[1]-b[1]);
-  ctx.fillStyle="#12151b";rr(a[0],a[1],b[0]-a[0],b[1]-a[1],3*k);ctx.fill();if(k*14<5)return;
-  ctx.fillStyle=scelta?"#ffd23f":"#3ddc84";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+15*k+"px sans-serif";ctx.fillText(scelta<0?"↖":scelta>0?"↗":"↑",(a[0]+b[0])/2,(a[1]+b[1])/2)}
+// Segnale dello scambio, ai due lati: luce blu = si va dritti, luce gialla = si prende lo scambio
+function segnale(z,giallo){const k=F/z;[-31,31].forEach(X=>{const g=P(X,0,z),a=P(X-6,48,z),b=P(X+6,20,z);
+  ctx.fillStyle="#59606b";ctx.fillRect(g[0]-k,b[1],2*k,g[1]-b[1]);ctx.fillStyle="#12151b";rr(a[0],a[1],b[0]-a[0],b[1]-a[1],3*k);ctx.fill();
+  [[41,"#2f7bff","#16264a",!giallo],[30,"#ffd23f","#4a3d12",giallo]].forEach(([Y,on,off,acc])=>{const c=P(X,Y,z);
+    if(acc){ctx.fillStyle=on;ctx.globalAlpha=.3;ctx.beginPath();ctx.arc(c[0],c[1],8*k,0,7);ctx.fill();ctx.globalAlpha=1}
+    ctx.fillStyle=acc?on:off;ctx.beginPath();ctx.arc(c[0],c[1],4.2*k,0,7);ctx.fill()});
+  if(giallo&&k*9>5){const c=P(X,23,z);ctx.fillStyle="#ffd23f";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+7*k+"px sans-serif";ctx.fillText(scelta<0?"↖":"↗",c[0],c[1])}})}
 function tratto(j,cam){
   const w0=j*SEG,w1=w0+SEG,z1=w1-cam,z0=Math.max(w0-cam,ZN);if(z1<=ZN+.01)return;
   const t=tipo(w0+SEG/2),alt=j&1,yl=larga(w0+SEG/2),hw=yl?66:46,bw=yl?(yl.dep?94:60):32,arch=route[vicina(w0+SEG/2-OFF)]>=21;let b=1;
@@ -562,8 +566,8 @@ function disegna(){
   for(let k=0;k<=ult;k++){
     const C=PX[k]+OFF,vicino=!(C<cam-400||C>cam+ZFAR);if(vicino)metti(C+ZONA,z=>cartello(k,z));
     if(k===ult&&!sotto)metti(C+200,z=>paraurti(z));
-    if(k<ult&&SW[k]!=null)metti(SW[k]-12,z=>segnale(z));
-    if(k<ult)(YD[k]||[]).forEach(y=>{metti(y.s-12,z=>segnale(z));metti(y.e,z=>{if(y.L)resp(z,-42);if(y.R)resp(z,42)});
+    if(k<ult&&SW[k]!=null)metti(SW[k]-12,z=>segnale(z,k===pos&&!!jAtt&&jAtt.A===SW[k]));
+    if(k<ult)(YD[k]||[]).forEach(y=>{metti(y.s-12,z=>segnale(z,k===pos&&!!jAtt&&jAtt.A===y.s));metti(y.e,z=>{if(y.L)resp(z,-42);if(y.R)resp(z,42)});
       if(y.dep){metti(y.s-60,cartelloDep);metti((y.s+y.e)/2,capannone);for(let q=y.s+LSW+150;q<y.e-100;q+=420)metti(q,z=>trenoFermo(z,70))}});
     if(k<ult)(STL[k]||[]).forEach(q=>{if(!q.t)metti(q.w,z=>stella(z,laneX(q.l)))});
     if(!vicino)continue; // scambi, respingenti e stelle si vedono lungo tutta la tratta, non solo vicino alla fermata
